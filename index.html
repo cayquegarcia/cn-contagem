@@ -1,0 +1,70 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="description" content="Contagem de estoque por fardos e peças soltas."><meta property="og:type" content="website"><meta property="og:title" content="Contagem de estoque CN"><meta property="og:description" content="Contagem de estoque por fardos e peças soltas."><meta name="twitter:card" content="summary"><title>Contagem CN</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Roboto,sans-serif}body{background:#F6F2F1;color:#2A1A1E;padding-bottom:96px}
+header{position:sticky;top:0;background:#5C2430;color:#fff;padding:12px 14px;z-index:2}header b{font-size:18px}.bar{height:9px;background:#ffffff33;border-radius:9px;margin:8px 0;overflow:hidden}.bar i{display:block;height:100%;background:#4ADE80;width:0}
+input,select{width:100%;font-size:18px;padding:13px;border:1.5px solid #d9cccc;border-radius:12px;background:#fff;color:#2A1A1E}
+button{font-size:17px;font-weight:700;border:0;border-radius:12px;padding:14px;background:#7A0A16;color:#fff}button.s{background:#EDE4E4;color:#5C2430}button.g{background:#16803C}
+.f{display:flex;gap:8px;margin-top:8px}.f>*{flex:1}h2{font-size:14px;color:#7A0A16;padding:16px 14px 6px}
+.it{display:flex;gap:12px;align-items:center;background:#fff;margin:0 10px 8px;padding:10px;border-radius:14px}.it img{width:64px;height:64px;object-fit:cover;border-radius:10px}.it div{flex:1;min-width:0}.it b{display:block;font-size:15px}.it small{color:#776;font-size:13px}.it.ok{background:#E7F6EC}.it em{font-style:normal;font-weight:800;color:#16803C;font-size:18px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:10px;display:flex;gap:8px;box-shadow:0 -2px 12px #0002}footer button{flex:1}
+dialog{border:0;border-radius:20px 20px 0 0;width:100%;max-width:520px;margin:auto auto 0;padding:16px;max-height:94vh;overflow:auto}dialog::backdrop{background:#0007}
+label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}.q{display:flex;gap:8px}.q button{width:58px;font-size:24px}.q input{text-align:center;font-size:24px;font-weight:800}
+.tot{font-size:30px;font-weight:800;text-align:center;margin:12px 0;color:#16803C}.lt{display:flex;justify-content:space-between;align-items:center;background:#E7F6EC;border-radius:10px;padding:8px 12px;margin-top:6px}.lt button{padding:6px 12px}.av{color:#C41230;font-weight:700;font-size:14px}
+#ini{padding:18px}
+</style></head><body>
+<div id="ini"><h1 style="color:#5C2430">Contagem de estoque CN</h1><p style="margin:10px 0">Conte fardos fechados e peças soltas. O aplicativo faz a conta.</p><label>Seu nome</label><input id="nome"><label>Sua dupla</label><select id="dupla"><option value="A">Dupla A: cozinha, casa e geral</option><option value="B">Dupla B: cama, banho e tapetes</option><option value="T">Todas as categorias</option></select><div class="f"><button id="ir">Começar</button></div></div>
+<div id="app" hidden><header><b id="tit"></b><div class="bar"><i></i></div><input id="busca" placeholder="Buscar por nome ou código"><div class="f"><select id="cat"></select><select id="ver"><option value="">Todos</option><option value="f">Faltam contar</option><option value="c">Já contados</option></select></div></header><main id="lista"></main>
+<footer><button class="s" id="novo">+ Fora da lista</button><button class="g" id="enviar">Enviar contagem</button></footer></div>
+<dialog id="d"></dialog>
+<script src="d1.js"></script><script src="d2.js"></script>
+<script>
+const P=window.P1&&window.P2?window.P1.concat(window.P2):[];if(!P.length)alert("A lista não carregou. Recarregue a página com internet.");
+const A=['ALUMINIO','COZINHA','LOUÇAS','TALHERES','PLASTICO','MUAMBAS','MOVEIS','GERAL'];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S=JSON.parse(localStorage.getItem('cnContagem1')||'null')||{nome:'',dupla:'',c:{},x:[]};
+const salvar=()=>{try{localStorage.setItem('cnContagem1',JSON.stringify(S))}catch(e){alert('O celular não conseguiu salvar. Envie a contagem agora.')}};
+const total=l=>l.reduce((t,x)=>t+x[0]*x[1]+x[2],0);
+const minha=p=>S.dupla=='T'||(S.dupla=='A')==A.includes(p.cat);
+function abrirApp(){$('#ini').hidden=true;$('#app').hidden=false;$('#cat').innerHTML='<option value="">Todas as categorias</option>'+[...new Set(P.filter(minha).map(p=>p.cat))].map(c=>`<option>${esc(c)}</option>`).join('');desenha()}
+function desenha(){const m=P.filter(minha),n=m.filter(p=>S.c[p.codigo]).length;$('#tit').textContent=`${S.nome} · ${n} de ${m.length} contados`;$('.bar i').style.width=100*n/m.length+'%';
+const b=$('#busca').value.trim().toLowerCase(),c=$('#cat').value,v=$('#ver').value;let h='',u='';
+for(const p of (b?P:m)){const l=S.c[p.codigo];if(b&&!(p.nome+' '+p.codigo).toLowerCase().includes(b))continue;if(!b&&c&&p.cat!=c)continue;if(v=='f'&&l||v=='c'&&!l)continue;if(p.cat!=u){u=p.cat;h+=`<h2>${esc(u)}</h2>`}
+h+=`<div class="it${l?' ok':''}" data-c="${esc(p.codigo)}">${p.f?`<img loading="lazy" src="${p.f}" alt="">`:''}<div><b>${esc(p.nome)}</b><small>Código ${esc(p.codigo)}</small></div>${l?`<em>${total(l)}</em>`:''}</div>`}
+$('#lista').innerHTML=h||'<h2>Nada por aqui.</h2>'}
+const campo=(id,t)=>`<label>${t}</label><div class="q"><button class="s" data-m="${id}" data-v="-1">−</button><input id="${id}" type="number" inputmode="numeric" min="0" placeholder="0"><button class="s" data-m="${id}" data-v="1">+</button></div>`;
+const num=id=>Math.max(0,Math.floor(+$('#'+id).value||0));
+function item(cod){const p=P.find(p=>p.codigo==cod),d=$('#d');let l=(S.c[cod]||[]).map(x=>[...x]);const ult=l.filter(x=>x[0]).pop();
+d.innerHTML=`<div class="it">${p.f?`<img src="${p.f}" alt="">`:''}<div><b>${esc(p.nome)}</b><small>Código ${esc(p.codigo)}</small></div></div>${p.av?`<p class="av">${esc(p.av)}</p>`:''}<div id="lotes"></div>${campo('fd','Fardos ou caixas FECHADOS')}${campo('pf','Peças em CADA fardo')}${campo('av','Peças SOLTAS')}<div class="tot" id="tt"></div><div class="f"><button class="s" id="mais">Somar outro lugar ou tamanho</button></div><div class="f"><button class="s" id="zero">Acabou (zero)</button><button class="g" id="ok">Salvar</button></div><div class="f"><button class="s" id="fechar">Voltar sem salvar</button>${S.c[cod]?'<button class="s" id="apagar">Apagar contagem</button>':''}</div>`;
+if(ult)$('#pf').value=ult[1];
+const atual=()=>[num('fd'),num('fd')?num('pf'):0,num('av')];
+const tem=()=>num('fd')>0||$('#av').value!=='';
+const falta=()=>{if(num('fd')&&!num('pf')){alert('Falta dizer quantas peças vêm em cada fardo.');return true}return false};
+const conta=()=>{$('#tt').textContent='Total: '+(total(l)+total([atual()]))+' peças'};
+const lotes=()=>{$('#lotes').innerHTML=l.map((x,i)=>`<div class="lt"><span>${x[0]?x[0]+' fardos de '+x[1]+' + ':''}${x[2]} soltas = <b>${total([x])}</b></span><button class="s" data-r="${i}">tirar</button></div>`).join('');conta()};
+const limpa=()=>{$('#fd').value='';$('#av').value=''};
+const fim=v=>{if(v)S.c[cod]=v;else delete S.c[cod];salvar();d.close();desenha()};
+d.oninput=conta;d.onclick=e=>{const t=e.target,k=t.dataset;
+if(k.m){$('#'+k.m).value=Math.max(0,num(k.m)+ +k.v);conta()}
+if(k.r){l.splice(+k.r,1);lotes()}
+if(t.id=='mais'){if(!tem()||falta())return;l.push(atual());limpa();lotes()}
+if(t.id=='ok'){if(tem()){if(falta())return;l.push(atual())}if(!l.length){alert('Preencha os fardos ou as peças soltas. Se acabou, toque em "Acabou (zero)".');return}fim(l)}
+if(t.id=='zero'&&confirm('Confirmar que não há nenhuma peça?'))fim([[0,0,0]]);
+if(t.id=='apagar'&&confirm('Apagar a contagem deste produto?'))fim(null);
+if(t.id=='fechar')d.close()};
+lotes();d.showModal()}
+function fora(){const d=$('#d');d.innerHTML=`<b>Produto fora da lista</b><label>Nome do produto</label><input id="xn"><label>Total de peças</label><input id="xq" type="number" inputmode="numeric"><label>Preço de venda (se souber)</label><input id="xp" inputmode="decimal"><div class="f"><button class="s" id="fechar">Voltar</button><button class="g" id="ok">Salvar</button></div>`+S.x.map(x=>`<div class="lt"><span>${esc(x.n)}: <b>${x.q}</b></span></div>`).join('');d.oninput=null;
+d.onclick=e=>{if(e.target.id=='fechar')d.close();if(e.target.id=='ok'){const n=$('#xn').value.trim(),q=$('#xq').value;if(!n||q===''){alert('Preencha o nome e o total.');return}S.x.push({n,q:Math.max(0,Math.floor(+q)),p:$('#xp').value});salvar();d.close()}};d.showModal()}
+const cel=v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+async function enviar(){const agora=new Date();let r=[['codigo','produto','detalhe','total','quem','dupla','enviado_em','preco']];
+for(const p of P){const l=S.c[p.codigo];if(l)r.push([p.codigo,p.nome,l.map(x=>x.join('x')).join(' | '),total(l),S.nome,S.dupla,agora.toISOString(),''])}
+for(const x of S.x)r.push(['NOVO',x.n,'',x.q,S.nome,S.dupla,agora.toISOString(),x.p]);
+if(r.length==1){alert('Nada contado ainda.');return}
+const f=new File(['\ufeff'+r.map(l=>l.map(cel).join(';')).join('\n')],`contagem-${S.dupla}-${S.nome.replace(/\W+/g,'')}-${agora.getDate()}-${agora.getHours()}h${agora.getMinutes()}.csv`,{type:'text/csv'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Contagem CN'});return}catch(e){if(e.name=='AbortError')return}}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();alert('Arquivo salvo em Downloads. Mande para quem coordena a contagem, pelo WhatsApp.')}
+$('#ir').onclick=()=>{S.nome=$('#nome').value.trim();S.dupla=$('#dupla').value;if(!S.nome){alert('Escreva seu nome.');return}salvar();abrirApp()};
+$('#busca').oninput=$('#cat').onchange=$('#ver').onchange=desenha;
+$('#lista').onclick=e=>{const i=e.target.closest('[data-c]');if(i)item(i.dataset.c)};
+$('#novo').onclick=fora;$('#enviar').onclick=enviar;
+if(S.nome)abrirApp();
+</script></body></html>
